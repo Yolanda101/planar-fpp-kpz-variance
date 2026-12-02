@@ -1,0 +1,16 @@
+2 x 1, source 0, target 1
+  mean, variance, clock, growth order = 1, 1, 1, 0
+2 x 2, source 0, target 1
+  mean, variance, clock, growth order = 7/8, 39/64, 7/16, 11/64
+3 x 2, source 0, target 2
+  mean, variance, clock, growth order = 119/72, 5255/5184, 857/1152, 2797/10368
+3 x 3, source 0, target 2
+  mean, variance, clock, growth order = 733/450, 511301/540000, 288656177/493920000, 537041413/1481760000
+3 x 3, source 0, target 8
+  mean, variance, clock, growth order = 30757/14400, 196601191/207360000, 399464941/533433600, 42516649139/213373440000
+4 x 3, source 0, target 3
+  mean, variance, clock, growth order = 22056757103/9525600000, 108417352158513847391/90737055360000000000, 94364811757470109/127031877504000000, 95699135440748795579/211719795840000000000
+2 x 2, targets 1 and 2: covariance = 7/64
+3 x 3, targets 2 and 5: covariance = 114126649/194400000
+3 x 3, targets 2 and 8: covariance = 2906459/6480000
+All exact identities verified.
