@@ -1,0 +1,55 @@
+name: Build the English paper and proof bundle
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-paper.yml'
+permissions: {}
+jobs:
+  publish:
+    if: github.actor == github.repository_owner && github.event.head_commit.message == 'Build publication files for research note 20'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check exact fractions
+        run: python3 verification/check_finite.py | diff - verification/expected.txt
+      - name: Install the PDF build tools
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends texlive-latex-extra texlive-fonts-recommended poppler-utils
+      - name: Typeset and check the paper
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/typeset"
+          for pass in 1 2; do
+            pdflatex -no-shell-escape -halt-on-error -interaction=batchmode -output-directory="$RUNNER_TEMP/typeset" paper/planar-fpp-variance.tex
+          done
+          if grep -Eq 'undefined references|Citation .* undefined|Overfull' "$RUNNER_TEMP/typeset/planar-fpp-variance.log"; then exit 1; fi
+          cp "$RUNNER_TEMP/typeset/planar-fpp-variance.pdf" paper/planar-fpp-variance.pdf
+          pdfinfo paper/planar-fpp-variance.pdf | grep -Eq '^Pages: +8$'
+      - name: Package verified materials
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          files = ['README.md', 'paper/planar-fpp-variance.pdf', 'paper/planar-fpp-variance.tex', 'notes/proof-guide.md', 'verification/check_finite.py', 'verification/expected.txt']
+          archive = Path('Planar-FPP-KPZ-Variance-20.zip')
+          top = 'planar-fpp-kpz-variance/'
+          with ZipFile(archive, 'w', compression=ZIP_DEFLATED, compresslevel=9) as bundle:
+              for name in files:
+                  bundle.write(name, top + name)
+          with ZipFile(archive) as bundle:
+              assert bundle.testzip() is None
+              for name in files:
+                  assert bundle.read(top + name) == Path(name).read_bytes()
+          PY
+      - name: Publish the PDF and archive
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- paper/planar-fpp-variance.pdf Planar-FPP-KPZ-Variance-20.zip
+          git commit -m 'Publish the compiled English paper and verified proof bundle'
+          git push origin HEAD:main
